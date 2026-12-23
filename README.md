@@ -25,9 +25,10 @@ Then open http://localhost:8000. There is no build step.
 | `story.js` | Cutscene scripts and cameras |
 | `art.js`, `fx.js` | Models, materials, particles, post-processing |
 | `audio.js` | Synthesised sound and music |
+| `map.js` | The rune map level select |
 | `splash.js` | Studio intro |
 | `game.js` | Game loop, camera, input, menus |
 
-After an update, raise the number in `emberfling-3` at the top of `sw.js`.
+After an update, raise the number in `emberfling-4` at the top of `sw.js`.
 
 Third-party licences are in `LICENSES.txt`.
