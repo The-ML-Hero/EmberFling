@@ -8,9 +8,15 @@
     float n3(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);
       return mix(mix(mix(h31(i),h31(i+vec3(1,0,0)),f.x),mix(h31(i+vec3(0,1,0)),h31(i+vec3(1,1,0)),f.x),f.y),
                  mix(mix(h31(i+vec3(0,0,1)),h31(i+vec3(1,0,1)),f.x),mix(h31(i+vec3(0,1,1)),h31(i+vec3(1,1,1)),f.x),f.y),f.z);}
-    float fbm(vec3 p){float a=.5,s=0.;for(int i=0;i<4;i++){s+=a*n3(p);p=p*2.03+7.1;a*=.5;}return s;}`;
+    
+    #ifdef LOWQ
+    #define OCT 2
+    #else
+    #define OCT 4
+    #endif
+    float fbm(vec3 p){float a=.5,s=0.;for(int i=0;i<OCT;i++){s+=a*n3(p);p=p*2.03+7.1;a*=.5;}return s;}`;
   // bends the shading normal with two octaves of noise, so flat meshes read as carved snow and rock
-  const RELIEF = (p, k) => `vec3 rp=${p};float r0=n3(rp)+.45*n3(rp*2.9),rx=n3(rp+vec3(.18,0.,0.))+.45*n3((rp+vec3(.18,0.,0.))*2.9),rz=n3(rp+vec3(0.,0.,.18))+.45*n3((rp+vec3(0.,0.,.18))*2.9);normal=normalize(normal+(viewMatrix*vec4(r0-rx,0.,r0-rz,0.)).xyz*${k}/.36);`;
+  const RELIEF = (p, k) => `\n#ifndef LOWQ\nvec3 rp=${p};float r0=n3(rp)+.45*n3(rp*2.9),rx=n3(rp+vec3(.18,0.,0.))+.45*n3((rp+vec3(.18,0.,0.))*2.9),rz=n3(rp+vec3(0.,0.,.18))+.45*n3((rp+vec3(0.,0.,.18))*2.9);normal=normalize(normal+(viewMatrix*vec4(r0-rx,0.,r0-rz,0.)).xyz*${k}/.36);\n#endif\n`;
   const hash2 = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); };
   const n2 = (x, y) => { const i = Math.floor(x), j = Math.floor(y); let f = x - i, g = y - j; f = f * f * (3 - 2 * f); g = g * g * (3 - 2 * g); return (hash2(i, j) * (1 - f) + hash2(i + 1, j) * f) * (1 - g) + (hash2(i, j + 1) * (1 - f) + hash2(i + 1, j + 1) * f) * g; };
   const fbm2 = (x, y, o = 4) => { let a = .5, s = 0; for (let i = 0; i < o; i++) { s += a * n2(x, y); x = x * 2.03 + 5.2; y = y * 2.03 + 1.3; a *= .5; } return s; };
@@ -203,7 +209,7 @@
     basalt: { a: '#ffb23a', b: '#ff4a10', c: '#2c2438', glow: '#ff5a1c', light: '#ff6a2c' },
     nova:   { a: '#ffe6ff', b: '#b45cff', c: '#4a1ec9', glow: '#a562ff', light: '#b880ff' },
   };
-  const time = { value: 0 };
+  const time = { value: 0 }; let lowq = false; const low = m => { if (lowq) m.defines = { ...m.defines, LOWQ: 1 }; return m; };
   function ember(type, r) {
     const S = shared(), c = EMB[type], g = new THREE.Group(), f = new THREE.Group(); g.add(f);
     const u = { t: time, A: { value: new THREE.Color(c.a) }, B: { value: new THREE.Color(c.b) }, C: { value: new THREE.Color(c.c) }, rock: { value: type === 'basalt' ? 1 : 0 }, seed: { value: Math.random() * 40 } };
@@ -227,6 +233,7 @@
           p.x+=(n-.47)*1.1*p.y;float w=mix(.86,.04,pow(p.y,.75))*smoothstep(0.,.16,p.y+.04);float d=1.-smoothstep(w*.35,w,abs(p.x));
           d*=smoothstep(1.,.5,p.y+(n-.5)*.7);d*=smoothstep(0.,.1,v.y);
           vec3 c=mix(C,B,smoothstep(.05,.5,d));c=mix(c,A,smoothstep(.5,1.,d)*(1.-p.y));float al=smoothstep(.04,.45,d);gl_FragColor=vec4(c*al*1.25,al*.93);}` }));
+    low(core.material); low(flame.material);
     flame.renderOrder = 3; f.scale.setScalar(r); return { g, f, core, eyes, smile, flame, halo, c, r, type, sq: 0 };
   }
 
@@ -299,7 +306,7 @@
     }
     // cross-fades the ground colours between two worlds while the sun is being covered
     const ca2 = new THREE.Color(), mixc = (t, a, b, k) => t.set(a).lerp(ca2.set(b), k); function blend(a, b, k) { mixc(snow.color, a.snow, b.snow, k); mm.color.copy(snow.color); mixc(rockU.value, a.rock, b.rock, k); mixc(tm.color, a.tree, b.tree, k); }
-    return { g, theme, blend, lamps };
+    return { g, theme, blend, lamps, trees, treeMax: k, noisy: [snow, mm] };
   }
-  window.ART = { warden, skarn, princess, cage, feather, WORLDS, M, initMaterials, block, ledge, gloom, ember, launcher, sky, scenery, time, NOISE, rnd, EMB, DEPTH, mound };
+  window.ART = { setLow: v => { lowq = v; }, low,  warden, skarn, princess, cage, feather, WORLDS, M, initMaterials, block, ledge, gloom, ember, launcher, sky, scenery, time, NOISE, rnd, EMB, DEPTH, mound };
 })();
