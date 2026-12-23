@@ -28,6 +28,6 @@ Then open http://localhost:8000. There is no build step.
 | `splash.js` | Studio intro |
 | `game.js` | Game loop, camera, input, menus |
 
-After an update, raise the number in `emberfling-1` at the top of `sw.js`.
+After an update, raise the number in `emberfling-2` at the top of `sw.js`.
 
 Third-party licences are in `LICENSES.txt`.
